@@ -1,0 +1,118 @@
+# FluidNC: настенный плоттер «Мурал» на MKS DLC32 V2.1
+# Оси X и Y — это не координаты стены, а длины ремней в миллиметрах:
+#   X = длина левого ремня, Y = длина правого ремня.
+# Прошивка: FluidNC 3.7.x или новее.
+# ВАЖНО: конфиг проверен только на синтаксис YAML. На реальной плате он не запускался.
+
+board: MKS-DLC32 V2.1
+name: Mural Wall Plotter
+meta: 2027-01-01
+
+kinematics:
+  Cartesian:
+
+# I2S-расширитель 74HC595 на плате DLC32: через него идут STEP/DIR и общий ENABLE.
+i2so:
+  bck_pin: gpio.16
+  data_pin: gpio.21
+  ws_pin: gpio.17
+
+stepping:
+  engine: I2S_STATIC
+  idle_ms: 255          # сигнал сервы не пропадает: маркер всегда удерживается
+  pulse_us: 4
+  dir_delay_us: 1
+  disable_delay_us: 0
+
+start:
+  must_home: false      # концевиков нет; привязка выполняется вручную (см. docs/CALIBRATION.md)
+
+axes:
+  shared_stepper_disable_pin: I2SO.0
+
+  x:
+    # 200 шагов/об × 8 микрошагов / (π × 10,14926 мм) = 50,1806 шага/мм.
+    # TMC2209 в standalone-режиме: DIP-переключатели 1/8 (MS1=1, MS2=1).
+    # Если поменяли шкивы или микрошаг — пересчитайте это число.
+    steps_per_mm: 50.181
+    max_rate_mm_per_min: 3000
+    acceleration_mm_per_sec2: 300
+    max_travel_mm: 1600   # с запасом под область 600×400 на базе 1000 мм
+    soft_limits: false    # без концевиков программные границы только мешают
+
+    homing:
+      cycle: 0
+      positive_direction: true
+      mpos_mm: 0
+      feed_mm_per_min: 500
+      seek_mm_per_min: 1500
+      settle_ms: 250
+      seek_scaler: 1.1
+      feed_scaler: 1.1
+
+    motor0:
+      stepstick:
+        step_pin: I2SO.1
+        # Если мотор наматывает ремень вместо разматывания при росте X,
+        # допишите инверсию: direction_pin: I2SO.2:low
+        direction_pin: I2SO.2
+
+  y:
+    steps_per_mm: 50.181
+    max_rate_mm_per_min: 3000
+    acceleration_mm_per_sec2: 300
+    max_travel_mm: 1600
+    soft_limits: false
+
+    homing:
+      cycle: 0
+      positive_direction: true
+      mpos_mm: 0
+      feed_mm_per_min: 500
+      seek_mm_per_min: 1500
+      settle_ms: 250
+      seek_scaler: 1.1
+      feed_scaler: 1.1
+
+    motor0:
+      stepstick:
+        step_pin: I2SO.5
+        # Инверсия направления при необходимости: direction_pin: I2SO.6:low
+        direction_pin: I2SO.6
+
+# Серва MG90S как шпиндель BESC: 50 Гц, импульсы 1000–2000 мкс.
+# M3 S1000 — маркер опущен (импульс 2000 мкс), M5 — маркер поднят (1000 мкс).
+# Если у вашей сервы ход наоборот, поменяйте min_pulse_us и max_pulse_us местами.
+BESC:
+  pwm_hz: 50
+  output_pin: gpio.32        # колодка TTL/spindle на DLC32
+  enable_pin: NO_PIN
+  direction_pin: NO_PIN
+  disable_with_s0: false
+  s0_with_disable: true      # M5 переводит выход в S0 = 1000 мкс
+  spinup_ms: 0
+  spindown_ms: 0
+  tool_num: 100
+  speed_map: 0=0.000% 1000=100.000%
+  min_pulse_us: 1000
+  max_pulse_us: 2000
+
+# Макросы для кнопок FluidNC WebUI. Команды внутри строки разделяются символом &.
+macros:
+  macro0: M5&G4 P0.4                               # поднять маркер (перо вверх)
+  macro1: M3 S1000&G4 P0.3                         # опустить маркер (перо вниз)
+  # Развеска в верхнюю центральную точку для области 600×400, отступ 250, база 1000.
+  # Пересчитайте X/Y в приложении, если изменили область, отступ или базу.
+  macro2: G21&G90&G94&M5&G1 X520.747 Y520.747 F2700
+  # Обнуление длин ремней после привязки на крючках парковки (X=Y=40 мм).
+  # Отправлять ТОЛЬКО когда ремни натянуты до упора на крючках каретки!
+  macro3: G92 X40 Y40
+
+# Примечания по пинам MKS DLC32 V2.1:
+#   X: STEP I2SO.1, DIR I2SO.2   Y: STEP I2SO.5, DIR I2SO.6
+#   ENABLE общий: I2SO.0 (моторы всегда включены, idle_ms: 255)
+#   Серва (сигнал): gpio.32 (TTL-выход)
+#   I2S: BCK gpio.16, DATA gpio.21, WS gpio.17
+#   SD-карта: MISO gpio.12, MOSI gpio.13, SCK gpio.14, CS gpio.15, карта gpio.39
+#   Кнопки X-/Y-/Z-: gpio.36 / gpio.35 / gpio.34 (в этом проекте не используются)
+#   Питание сервы: отдельный 5 В BEC (не 3,3 В платы), земля общая с платой.

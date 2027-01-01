@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Мурал — открытый настенный плоттер на двух ремнях. Превращает SVG и картинки в G-code для FluidNC.">
+  <title>Мурал — настенный плоттер</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Мурал — на главную">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 44 44" width="44" height="44"><circle cx="8" cy="8" r="4.2" fill="#c8553d"/><circle cx="36" cy="8" r="4.2" fill="#c8553d"/><path d="M8 8 L17 30 M36 8 L27 30" stroke="#2e2924" stroke-width="2.2" fill="none" stroke-linecap="round"/><rect x="12" y="25" width="20" height="12" rx="4" fill="#2e2924"/><circle cx="22" cy="31" r="2.4" fill="#f6efe4"/></svg>
+      </span>
+      <span class="brand-text">
+        <strong>Мурал</strong>
+        <small>настенный плоттер на двух ремнях</small>
+      </span>
+    </a>
+    <nav class="topnav" aria-label="Разделы">
+      <button type="button" class="navlink" data-tab-link="preview">Предпросмотр</button>
+      <button type="button" class="navlink" data-tab-link="gcode">G-code</button>
+      <button type="button" class="navlink" data-tab-link="run">Как запустить</button>
+    </nav>
+  </header>
+
+  <main class="app-grid">
+    <aside class="controls" aria-label="Настройки">
+      <section class="panel">
+        <div class="panel-head">
+          <span class="step">1</span>
+          <h2>Картинка</h2>
+        </div>
+        <div id="dropZone" class="dropzone" tabindex="0" role="button" aria-label="Выбрать файл или перетащить сюда">
+          <input id="fileInput" type="file" accept=".svg,image/svg+xml,image/png,image/jpeg,image/webp" hidden>
+          <div class="drop-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+          </div>
+          <div>
+            <strong>Перетащите SVG или картинку</strong>
+            <span>или нажмите, чтобы выбрать файл · PNG, JPG, WebP, SVG</span>
+          </div>
+        </div>
+        <div class="sample-row">
+          <span>Примеры:</span>
+          <button type="button" class="chip" data-sample="samples/demo.svg">Постер</button>
+          <button type="button" class="chip" data-sample="samples/lineart.svg">Линейный SVG</button>
+          <button type="button" class="chip" data-sample="samples/photo.png">Растр</button>
+        </div>
+        <p id="sourceMeta" class="meta-line">Файл не выбран</p>
+
+        <label class="check"><input id="forceRaster" type="checkbox"> <span>Обрабатывать SVG как растр <small>(текст, фильтры, сложные эффекты)</small></span></label>
+
+        <div class="field">
+          <label for="rasterStyle">Стиль растрового изображения</label>
+          <select id="rasterStyle">
+            <option value="auto">Авто: логотип → контур + штриховка, фото → тоновая штриховка</option>
+            <option value="logo">Контур + штриховка (логотипы, надписи, силуэты)</option>
+            <option value="tone">Тоновая штриховка (фотографии, полутона)</option>
+          </select>
+        </div>
+
+        <div id="thresholdWrap" class="field">
+          <div class="label-row">
+            <label for="threshold">Порог чёрного</label>
+            <label class="inline-check"><input id="thresholdAuto" type="checkbox" checked> авто</label>
+          </div>
+          <input id="threshold" type="range" min="0" max="255" step="1" value="128">
+          <output id="thresholdValue">авто</output>
+        </div>
+
+        <div class="check-row">
+          <label class="check"><input id="invert" type="checkbox"> <span>Инвертировать</span></label>
+          <label class="check"><input id="outline" type="checkbox" checked> <span>Обводить контуры</span></label>
+        </div>
+        <div class="field compact">
+          <label for="despeckle">Убирать мелкие точки, мм²</label>
+          <input id="despeckle" type="number" min="0" max="100" step="0.5" value="2">
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <span class="step">2</span>
+          <h2>Стена и область</h2>
+        </div>
+        <div class="two-col">
+          <div class="field compact">
+            <label for="anchorDistance">Между креплениями, мм</label>
+            <input id="anchorDistance" type="number" min="300" max="3000" step="5" value="1000">
+          </div>
+          <div class="field compact">
+            <label for="topMargin">Верхний отступ, мм</label>
+            <input id="topMargin" type="number" min="80" max="3000" step="5" value="250">
+          </div>
+          <div class="field compact">
+            <label for="areaWidth">Ширина рисунка, мм</label>
+            <input id="areaWidth" type="number" min="40" max="3000" step="5" value="600">
+          </div>
+          <div class="field compact">
+            <label for="areaHeight">Высота рисунка, мм</label>
+            <input id="areaHeight" type="number" min="40" max="3000" step="5" value="400">
+          </div>
+        </div>
+        <p id="layoutInfo" class="meta-line"></p>
+
+        <details class="more">
+          <summary>Параметры механики <small>для точной калибровки</small></summary>
+          <div class="two-col">
+            <div class="field compact">
+              <label for="pulleyDiameter">Диаметр шкива, мм</label>
+              <input id="pulleyDiameter" type="number" min="5" max="30" step="0.001" value="10.14926">
+            </div>
+            <div class="field compact">
+              <label for="pulleyAxisDistance">База моторов, мм</label>
+              <input id="pulleyAxisDistance" type="number" min="40" max="300" step="0.1" value="89.5">
+            </div>
+            <div class="field compact">
+              <label for="beltStandoff">Вынос ремня, мм</label>
+              <input id="beltStandoff" type="number" min="0" max="150" step="0.5" value="9">
+            </div>
+            <div class="field compact">
+              <label for="comOffset">Центр масс ниже осей, мм</label>
+              <input id="comOffset" type="number" min="0" max="200" step="0.5" value="10">
+            </div>
+            <div class="field compact">
+              <label for="mass">Масса каретки, кг</label>
+              <input id="mass" type="number" min="0.05" max="5" step="0.01" value="0.55">
+            </div>
+            <div class="field compact">
+              <label for="elongation5">Растяжение ×10⁻⁵, 1/Н</label>
+              <input id="elongation5" type="number" min="0" max="50" step="0.5" value="5">
+            </div>
+            <div class="field compact">
+              <label for="microsteps">Микрошаг драйверов</label>
+              <select id="microsteps">
+                <option value="8" selected>1/8 — как в config.yaml</option>
+                <option value="16">1/16</option>
+                <option value="32">1/32</option>
+                <option value="64">1/64</option>
+              </select>
+            </div>
+          </div>
+          <p class="hint">Эти числа задают модель наклона и растяжения ремней. Меняйте их только после калибровки. Шаги на мм в FluidNC должны совпадать с выбранным микрошагом.</p>
+        </details>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <span class="step">3</span>
+          <h2>Штриховка и контуры</h2>
+        </div>
+        <div class="field">
+          <div class="label-row">
+            <label for="hatchSpacing">Шаг штриховки</label>
+            <output id="hatchSpacingValue">8 мм</output>
+          </div>
+          <input id="hatchSpacing" type="range" min="3" max="20" step="0.5" value="8">
+        </div>
+        <div class="two-col">
+          <div class="field compact">
+            <label for="hatchAngle">Угол штриховки</label>
+            <select id="hatchAngle">
+              <option value="-45" selected>−45° (диагональ ↗)</option>
+              <option value="45">+45° (диагональ ↘)</option>
+              <option value="0">0° (горизонталь)</option>
+              <option value="90">90° (вертикаль)</option>
+            </select>
+          </div>
+          <div class="field compact">
+            <label for="simplify">Упрощение, мм <output id="simplifyValue">0,30</output></label>
+            <input id="simplify" type="range" min="0.05" max="1.5" step="0.05" value="0.3">
+          </div>
+        </div>
+        <p id="styleHint" class="hint">SVG: линии идут по осевым линиям, заливки — штриховкой. Растр: чёрные области обводятся и штрихуются.</p>
+
+        <details class="more">
+          <summary>Скорости и маркер</summary>
+          <div class="two-col">
+            <div class="field compact">
+              <label for="drawSpeed">Рисование, мм/с</label>
+              <input id="drawSpeed" type="number" min="1" max="80" step="1" value="12">
+            </div>
+            <div class="field compact">
+              <label for="travelSpeed">Холостой ход, мм/с</label>
+              <input id="travelSpeed" type="number" min="5" max="150" step="1" value="45">
+            </div>
+            <div class="field compact">
+              <label for="penDownS">S при опускании</label>
+              <input id="penDownS" type="number" min="1" max="1000" step="1" value="1000">
+            </div>
+            <div class="field compact">
+              <label for="penDownDwell">Пауза вниз, с</label>
+              <input id="penDownDwell" type="number" min="0" max="3" step="0.05" value="0.25">
+            </div>
+            <div class="field compact">
+              <label for="penUpDwell">Пауза вверх, с</label>
+              <input id="penUpDwell" type="number" min="0" max="3" step="0.05" value="0.2">
+            </div>
+          </div>
+          <p class="hint">S = 1000 соответствует max_pulse_us из config.yaml. Если вы поменяли макрос опускания, поменяйте и это число.</p>
+        </details>
+      </section>
+
+      <div class="actions">
+        <button type="button" id="buildBtn" class="btn primary big">Построить траектории</button>
+        <button type="button" id="resetBtn" class="btn ghost" title="Вернуть настройки по умолчанию">Сбросить настройки</button>
+      </div>
+    </aside>
+
+    <section class="workspace" aria-label="Предпросмотр и результат">
+      <div class="canvas-card">
+        <div id="canvasHost" class="canvas-host">
+          <canvas id="wallCanvas" aria-label="Предпросмотр рисунка на стене"></canvas>
+          <div id="emptyHint" class="empty-hint">
+            <strong>Загрузите картинку и нажмите «Построить траектории»</strong>
+            <span>Здесь появится стена, крепления, ремни и будущий рисунок.</span>
+          </div>
+          <div id="genOverlay" class="gen-overlay hidden" role="status" aria-live="polite">
+            <div class="gen-box">
+              <span id="genText">Строю траектории…</span>
+              <div class="progress"><i id="genBar"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="transport">
+          <button type="button" id="playBtn" class="btn icon-btn" disabled aria-label="Проиграть рисование">▶</button>
+          <div class="sim-track">
+            <input id="simSlider" type="range" min="0" max="1000" step="1" value="1000" disabled aria-label="Прогресс рисования">
+            <div class="sim-meta">
+              <span id="simLabel">Симуляция рисования</span>
+              <span id="simTime">0:00 / 0:00</span>
+            </div>
+          </div>
+          <label class="speed-select">
+            <span>Скорость</span>
+            <select id="simSpeed" aria-label="Скорость симуляции">
+              <option value="1">×1</option>
+              <option value="5">×5</option>
+              <option value="20" selected>×20</option>
+              <option value="60">×60</option>
+            </select>
+          </label>
+        </div>
+      </div>
+
+      <div id="validationBox" class="note hidden" role="alert"></div>
+
+      <div class="stats" aria-label="Параметры задания">
+        <div class="stat"><span>Траектории</span><b id="statPaths">—</b></div>
+        <div class="stat"><span>Длина линий</span><b id="statLength">—</b></div>
+        <div class="stat"><span>Время рисования</span><b id="statTime">—</b></div>
+        <div class="stat"><span>G-code</span><b id="statSize">—</b></div>
+        <div class="stat"><span>Строк</span><b id="statLines">—</b></div>
+        <div class="stat"><span>Макс. наклон</span><b id="statTilt">—</b></div>
+      </div>
+
+      <div class="result-card" id="resultCard">
+        <div class="tabs" role="tablist" aria-label="Результат">
+          <div class="tab-buttons">
+            <button type="button" class="tab active" role="tab" aria-selected="true" data-tab="preview">Предпросмотр</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-tab="gcode">G-code</button>
+            <button type="button" class="tab" role="tab" aria-selected="false" data-tab="run">Как запустить</button>
+          </div>
+          <div class="downloads">
+            <button type="button" id="downloadHang" class="btn small ghost" disabled title="Файл для перевода ремней из парковки в точку развески">↓ Развеска</button>
+            <button type="button" id="downloadGcode" class="btn small primary" disabled>↓ Скачать G-code</button>
+          </div>
+        </div>
+
+        <div id="tab-preview" class="tab-panel active" role="tabpanel">
+          <div class="summary-grid">
+            <div>
+              <h3>Что получится</h3>
+              <p id="previewSummary">Загрузите файл. Приложение разложит его на линии и штриховку, подставит длины ремней по кинематике и покажет движение каретки.</p>
+            </div>
+            <div class="legend" aria-label="Обозначения">
+              <span><i class="swatch ink"></i>маркер опущен</span>
+              <span><i class="swatch ghost"></i>ещё не нарисовано</span>
+              <span><i class="swatch belt"></i>ремни</span>
+            </div>
+          </div>
+          <ul class="tips">
+            <li>Чёрные линии на стене — это один маркер. Штриховка задаёт тон: чем чаще линии, тем темнее участок.</li>
+            <li>Область всегда центрируется между креплениями. Верхний отступ можно менять, но оставляйте запас под развеску.</li>
+            <li>Кнопка ▶ проигрывает будущее движение. Это симуляция, а не состояние реального плоттера.</li>
+          </ul>
+        </div>
+
+        <div id="tab-gcode" class="tab-panel" role="tabpanel">
+          <div class="gcode-head">
+            <span id="gcodeInfo">G-code появится после построения.</span>
+            <button type="button" id="copyGcode" class="btn tiny ghost" disabled>Копировать</button>
+          </div>
+          <pre id="gcodeView" class="gcode-view" tabindex="0">—</pre>
+        </div>
+
+        <div id="tab-run" class="tab-panel" role="tabpanel">
+          <ol class="run-steps">
+            <li><b>Привязка.</b> Включите питание, поднимите маркер. Наденьте петли концов ремней на крючки парковки на каретке и включите втягивание, пока ремни не натянутся до упора. Сразу остановите моторы и отправьте в консоль FluidNC: <code>G92 X40 Y40</code>. Это задаёт абсолютные длины ремней 40 мм.</li>
+            <li><b>Развеска.</b> Выполните команду ниже (или скачайте файл «Развеска»). Ремни выйдут на длину верхней центральной точки. Наденьте петли на два штыря на стене и дайте каретке повиснуть.</li>
+            <li><b>Рисунок.</b> Скачайте G-code, загрузите его в FluidNC (вкладка Files) и запустите. Маркер поднимается и опускается командами M5 / M3 S1000.</li>
+            <li><b>Если ремень проскочил, резался или пропало питание</b> — снова привязка. После штатного завершения каретка остаётся в верхней точке, привязку повторять не нужно, пока координаты FluidNC верны.</li>
+          </ol>
+          <div class="command-card">
+            <div>
+              <span class="command-label">Команда для развески</span>
+              <code id="hangCommand">—</code>
+            </div>
+            <button type="button" id="copyHang" class="btn small ghost" disabled>Копировать</button>
+          </div>
+          <p class="hint">Перед первым запуском отрегулируйте ход сервопривода: <code>M3 S250</code>, <code>M3 S500</code>, <code>M3 S750</code>, <code>M3 S1000</code>, <code>M5</code>. Подробности — в docs/CALIBRATION.md.</p>
+        </div>
+      </div>
+
+      <footer class="footnote">
+        <span>Открытый проект по мотивам <b>nikivanov/mural v2</b>. Кинематика, веб-приложение и CAD — собственные, с открытым исходным кодом.</span>
+        <span id="buildStamp"></span>
+      </footer>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

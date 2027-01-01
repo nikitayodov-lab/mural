@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="800" height="600">
+  <!-- Демонстрационный постер: толстые заливки дают штриховку, линии — осевые траектории. -->
+  <rect x="24" y="24" width="752" height="552" rx="18" fill="none" stroke="#1d1a17" stroke-width="3"/>
+
+  <!-- Солнце: заливка штрихуется, сверху тонкий контур -->
+  <circle cx="560" cy="190" r="104" fill="#c8553d" stroke="#1d1a17" stroke-width="3"/>
+  <g stroke="#1d1a17" stroke-width="4" stroke-linecap="round" fill="none">
+    <line x1="560" y1="50" x2="560" y2="82"/>
+    <line x1="650" y1="78" x2="628" y2="104"/>
+    <line x1="700" y1="190" x2="668" y2="190"/>
+    <line x1="650" y1="302" x2="628" y2="276"/>
+    <line x1="470" y1="78" x2="492" y2="104"/>
+  </g>
+
+  <!-- Горы: плотная заливка + контур -->
+  <path d="M 60 410 L 190 250 L 270 335 L 372 205 L 510 410 Z" fill="#33403f" stroke="#1d1a17" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M 330 410 L 448 300 L 520 360 L 612 275 L 742 410 Z" fill="#8d9b8f" stroke="#1d1a17" stroke-width="2.5" stroke-linejoin="round"/>
+  <g stroke="#1d1a17" stroke-width="2" fill="none" stroke-linecap="round">
+    <path d="M 190 250 L 176 290 L 196 280 L 210 305"/>
+    <path d="M 372 205 L 350 255 L 377 243 L 388 268"/>
+  </g>
+
+  <!-- Птицы: несколько подпутей в одном path -->
+  <path d="M 120 150 Q 138 128 156 150 Q 174 128 192 150 M 215 120 Q 230 102 245 120 Q 260 102 275 120 M 150 190 Q 160 178 170 190 Q 180 178 190 190" fill="none" stroke="#1d1a17" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Волны -->
+  <g stroke="#1d1a17" stroke-width="3.5" fill="none" stroke-linecap="round">
+    <path d="M 60 458 Q 100 432 140 458 T 220 458 T 300 458 T 380 458 T 460 458 T 540 458 T 620 458 T 700 458 T 760 458"/>
+    <path d="M 92 500 Q 128 478 164 500 T 236 500 T 308 500 T 380 500 T 452 500 T 524 500 T 596 500 T 668 500 T 732 500"/>
+    <path d="M 150 536 Q 178 520 206 536 T 262 536 T 318 536 T 374 536 T 430 536 T 486 536 T 542 536 T 598 536 T 654 536"/>
+  </g>
+
+  <!-- Геометрический акцент в левом верхнем углу: повёрнутая группа -->
+  <g transform="rotate(-12 145 300)">
+    <rect x="100" y="270" width="90" height="60" rx="6" fill="#e1b56b" stroke="#1d1a17" stroke-width="3"/>
+    <circle cx="145" cy="300" r="13" fill="none" stroke="#1d1a17" stroke-width="3"/>
+  </g>
+
+  <!-- Рамка-уголки -->
+  <g stroke="#1d1a17" stroke-width="5" fill="none" stroke-linecap="square">
+    <path d="M 44 84 L 44 44 L 84 44 M 716 44 L 756 44 L 756 84 M 756 516 L 756 556 L 716 556 M 84 556 L 44 556 L 44 516"/>
+  </g>
+</svg>
