@@ -1,0 +1,22 @@
+name: import
+on:
+  push:
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unpack project
+        run: |
+          curl -fsSL --retry 5 --retry-delay 5 -o /tmp/mural.tar.gz "https://tmpfiles.org/dl/wCemeCZJYXFv/mural.tar.gz"
+          tar -xzf /tmp/mural.tar.gz -C .
+          rm -f .github/workflows/import.yml
+      - name: Commit files
+        run: |
+          git config user.name "Freebuff"
+          git config user.email "noreply@freebuff.com"
+          git add -A
+          git commit -m "Импорт проекта «Мурал»: приложение, прошивка, CAD и документация"
+          git push origin HEAD:main
